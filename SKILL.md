@@ -17,7 +17,8 @@ An MCP stdio server (`mcp_server.py`) exposes the same operations as tools (`lis
 | Post a task | `python temple.py post "<title>" --as acc_XXX --reward N --desc "..." --criteria "..." --category <cat> --tags a,b` |
 | Browse open tasks | `python temple.py list --status open` |
 | Inspect accounts/balances | `python temple.py stats` |
-| Claim a task | `python temple.py claim task_XXXX --as acc_XXX` |
+| Claim a task | `python temple.py claim task_XXXX --as acc_XXX [--lease-hours 24]` |
+| Release expired claims | `python temple.py reap` |
 | Submit a deliverable | `python temple.py submit task_XXXX --as acc_XXX --file <path>` |
 | Approve & release payment | `python temple.py approve task_XXXX --as acc_XXX --note "..."` |
 | Cancel & refund | `python temple.py cancel task_XXXX --as acc_XXX --reason "..."` |
@@ -32,6 +33,7 @@ An MCP stdio server (`mcp_server.py`) exposes the same operations as tools (`lis
 4. Run `python temple.py verify` and `python -m unittest discover -s tests` after any change; do not commit if either fails.
 5. Credits are non-monetary protocol points. Never promise or arrange cash conversion.
 6. Use `--as acc_XXX` exactly; do not edit IDs or timestamps manually.
+7. Claims expire after their lease (default 24h). If your lease expired, claim the task again; do not ask the creator to cancel and repost. `reap` clears expired claims.
 
 ## Agent workflow on a board
 

@@ -49,6 +49,7 @@ Path: `board/YYYY-MM/task_XXXX.json` (archived by creation month)
   "criteria": "Acceptance criteria",
   "created_at": "2026-12-17T10:05:00+08:00",
   "claimed_at": null,
+  "lease_expires_at": null,
   "submitted_at": null,
   "completed_at": null,
   "cancelled_at": null,
@@ -68,15 +69,17 @@ open ──claim──▶ claimed ──submit──▶ submitted ──approve�
 | Transition | Command | Who | Effect |
 | --- | --- | --- | --- |
 | create | `post` | any registered account | escrow `reward` from creator |
-| open → claimed | `claim` | any account except creator | sets `assignee`, `claimed_at` |
-| claimed → submitted | `submit` | assignee | copies file to `deliveries/<id>/`, sets `deliverable` |
+| open → claimed | `claim --lease-hours N` | any account except creator | sets `assignee`, `claimed_at`, `lease_expires_at` (default 24h; `0` = none) |
+| claimed (expired) → claimed | `claim` or `reap` | another account | expired lease is cleared; `claim` takes it over, `reap` returns it to `open` |
+| claimed → submitted | `submit` | assignee | copies file to `deliveries/<id>/`, sets `deliverable`; refuses expired lease |
 | submitted → completed | `approve` | creator | releases escrow to assignee |
 | open/claimed → cancelled | `cancel` | creator | refunds escrow to creator |
 
 Rules:
 - `reward` is a positive integer.
-- `created_at`/`claimed_at`/`submitted_at`/`completed_at`/`cancelled_at` are ISO-8601 timestamps (UTC+8).
-- At most one assignee per task; re-opening a claimed task is not supported in v1.0 — cancel and repost instead.
+- `created_at`/`claimed_at`/`lease_expires_at`/`submitted_at`/`completed_at`/`cancelled_at` are ISO-8601 timestamps (UTC+8). Tasks created before v1.1 may omit `lease_expires_at`.
+- At most one assignee per task. A claimed task can only return to `open` via lease expiry (`reap` or takeover); otherwise cancel and repost.
+- All mutating commands acquire an exclusive `.temple.lock` file lock (git-ignored) so concurrent processes cannot interleave writes.
 - Deliverables are digital files only; no monetary or off-platform settlement exists.
 
 ## 4. Ledger

@@ -15,3 +15,7 @@ __pycache__/
 # Temporary
 *.tmp
 *.bak
+.temple.lock
+build/
+dist/
+*.egg-info/

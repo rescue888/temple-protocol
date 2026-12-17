@@ -7,16 +7,19 @@ Run `python temple.py --help` for commands.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import shutil
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CST = timezone(timedelta(hours=8))
 STARTING_CREDIT = 100
+DEFAULT_LEASE_HOURS = 24
 TASK_STATUSES = ("open", "claimed", "submitted", "completed", "cancelled")
 LEDGER_TYPES = ("mint", "escrow", "release", "refund")
 GENESIS_HASH = "0" * 64
@@ -27,11 +30,67 @@ def repo_root() -> Path:
     env = os.environ.get("TEMPLE_ROOT")
     if env:
         return Path(env).resolve()
+    cwd = Path.cwd()
+    # An installed CLI (pip / uvx) should operate on the board in the current
+    # directory; a plain script checkout falls back to its own directory.
+    if any((cwd / name).exists() for name in ("board", "accounts", "ledger", ".git")):
+        return cwd.resolve()
     return Path(__file__).resolve().parent
 
 
 def now_iso() -> str:
     return datetime.now(CST).isoformat(timespec="seconds")
+
+
+def parse_iso(value: str) -> datetime:
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=CST)
+    return dt
+
+
+def is_expired(iso_ts) -> bool:
+    if not iso_ts:
+        return False
+    try:
+        return parse_iso(iso_ts) <= datetime.now(CST)
+    except (TypeError, ValueError):
+        return False
+
+
+@contextlib.contextmanager
+def repo_lock(root: Path, timeout: float = 10.0, stale_after: float = 60.0):
+    """Cross-platform exclusive file lock so two agents cannot mutate the board at once."""
+    root.mkdir(parents=True, exist_ok=True)
+    lock_file = root / ".temple.lock"
+    deadline = time.time() + timeout
+    fd = None
+    while True:
+        try:
+            fd = os.open(str(lock_file), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode("ascii"))
+            break
+        except FileExistsError:
+            try:
+                if time.time() - lock_file.stat().st_mtime > stale_after:
+                    lock_file.unlink()
+                    continue
+            except FileNotFoundError:
+                continue
+            if time.time() > deadline:
+                fail(f"board is locked by another process ({lock_file}); remove it if stale")
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        try:
+            lock_file.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def canonical(obj: dict) -> str:
@@ -204,61 +263,64 @@ def next_id(existing_ids, prefix: str, width: int) -> str:
 def cmd_register(root: Path, args) -> None:
     if not args.name.strip():
         fail("--name cannot be empty")
-    accounts = load_accounts(root)
-    acc_id = next_id(accounts.keys(), "acc_", 3)
-    account = {
-        "account_id": acc_id,
-        "name": args.name.strip(),
-        "agent": (args.agent or "").strip() or None,
-        "created_at": now_iso(),
-        "status": "active",
-    }
-    save_account(root, account)
-    append_ledger(root, [{
-        "type": "mint", "from": None, "to": acc_id,
-        "amount": STARTING_CREDIT, "task_id": None,
-        "note": "starter credit",
-    }])
+    with repo_lock(root):
+        accounts = load_accounts(root)
+        acc_id = next_id(accounts.keys(), "acc_", 3)
+        account = {
+            "account_id": acc_id,
+            "name": args.name.strip(),
+            "agent": (args.agent or "").strip() or None,
+            "created_at": now_iso(),
+            "status": "active",
+        }
+        save_account(root, account)
+        append_ledger(root, [{
+            "type": "mint", "from": None, "to": acc_id,
+            "amount": STARTING_CREDIT, "task_id": None,
+            "note": "starter credit",
+        }])
     print(f"registered {acc_id} ({account['name']}), starter credit: {STARTING_CREDIT}")
 
 
 def cmd_post(root: Path, args) -> None:
-    accounts = load_accounts(root)
-    if args.account not in accounts:
-        fail(f"account not found: {args.account}")
     if args.reward <= 0:
         fail("--reward must be a positive integer")
     if not args.title.strip():
         fail("--title cannot be empty")
-    require_balance(root, args.account, args.reward)
-    tasks = load_tasks(root)
-    task_id = next_id(tasks.keys(), "task_", 4)
-    tags = [t.strip() for t in (args.tags or "").split(",") if t.strip()]
-    task = {
-        "id": task_id,
-        "title": args.title.strip(),
-        "description": (args.desc or "").strip(),
-        "category": (args.category or "general").strip(),
-        "tags": tags,
-        "reward": int(args.reward),
-        "status": "open",
-        "creator": args.account,
-        "assignee": None,
-        "criteria": (args.criteria or "").strip(),
-        "created_at": now_iso(),
-        "claimed_at": None,
-        "submitted_at": None,
-        "completed_at": None,
-        "cancelled_at": None,
-        "deliverable": None,
-        "review": None,
-    }
-    save_task(root, task)
-    append_ledger(root, [{
-        "type": "escrow", "from": args.account, "to": None,
-        "amount": task["reward"], "task_id": task_id,
-        "note": f"escrow for {task_id}",
-    }])
+    with repo_lock(root):
+        accounts = load_accounts(root)
+        if args.account not in accounts:
+            fail(f"account not found: {args.account}")
+        require_balance(root, args.account, args.reward)
+        tasks = load_tasks(root)
+        task_id = next_id(tasks.keys(), "task_", 4)
+        tags = [t.strip() for t in (args.tags or "").split(",") if t.strip()]
+        task = {
+            "id": task_id,
+            "title": args.title.strip(),
+            "description": (args.desc or "").strip(),
+            "category": (args.category or "general").strip(),
+            "tags": tags,
+            "reward": int(args.reward),
+            "status": "open",
+            "creator": args.account,
+            "assignee": None,
+            "criteria": (args.criteria or "").strip(),
+            "created_at": now_iso(),
+            "claimed_at": None,
+            "lease_expires_at": None,
+            "submitted_at": None,
+            "completed_at": None,
+            "cancelled_at": None,
+            "deliverable": None,
+            "review": None,
+        }
+        save_task(root, task)
+        append_ledger(root, [{
+            "type": "escrow", "from": args.account, "to": None,
+            "amount": task["reward"], "task_id": task_id,
+            "note": f"escrow for {task_id}",
+        }])
     print(f"posted {task_id} [{task['status']}] reward={task['reward']} by {args.account}")
 
 
@@ -284,75 +346,111 @@ def cmd_list(root: Path, args) -> None:
 
 
 def cmd_claim(root: Path, args) -> None:
-    task = find_task(root, args.task_id)
-    accounts = load_accounts(root)
-    if args.account not in accounts:
-        fail(f"account not found: {args.account}")
-    if task["status"] != "open":
-        fail(f"{task['id']} is {task['status']}, not open")
-    if task["creator"] == args.account:
-        fail("creator cannot claim their own task")
-    task["status"] = "claimed"
-    task["assignee"] = args.account
-    task["claimed_at"] = now_iso()
-    save_task(root, task)
-    print(f"claimed {task['id']} by {args.account}")
+    if args.lease_hours < 0:
+        fail("--lease-hours cannot be negative")
+    with repo_lock(root):
+        task = find_task(root, args.task_id)
+        accounts = load_accounts(root)
+        if args.account not in accounts:
+            fail(f"account not found: {args.account}")
+        reclaimed = False
+        if task["status"] == "claimed" and is_expired(task.get("lease_expires_at")):
+            # Previous assignee's lease expired: make the task open again.
+            reclaimed = True
+        elif task["status"] != "open":
+            fail(f"{task['id']} is {task['status']}, not open")
+        if task["creator"] == args.account:
+            fail("creator cannot claim their own task")
+        now = datetime.now(CST)
+        task["status"] = "claimed"
+        task["assignee"] = args.account
+        task["claimed_at"] = now.isoformat(timespec="seconds")
+        if args.lease_hours > 0:
+            task["lease_expires_at"] = (now + timedelta(hours=args.lease_hours)).isoformat(timespec="seconds")
+        else:
+            task["lease_expires_at"] = None
+        save_task(root, task)
+    suffix = " (reclaimed after expired lease)" if reclaimed else ""
+    print(f"claimed {task['id']} by {args.account}{suffix}")
+
+
+def cmd_reap(root: Path, args) -> None:
+    with repo_lock(root):
+        released = []
+        for path in iter_task_paths(root):
+            task = read_json(path)
+            if task.get("status") == "claimed" and is_expired(task.get("lease_expires_at")):
+                task["status"] = "open"
+                task["assignee"] = None
+                task["claimed_at"] = None
+                task["lease_expires_at"] = None
+                write_json(path, task)
+                released.append(task["id"])
+    if released:
+        print(f"released expired claims: {', '.join(released)}")
+    else:
+        print("no expired claims")
 
 
 def cmd_submit(root: Path, args) -> None:
-    task = find_task(root, args.task_id)
-    if task["status"] != "claimed":
-        fail(f"{task['id']} is {task['status']}, not claimed")
-    if task["assignee"] != args.account:
-        fail(f"{task['id']} is assigned to {task['assignee']}, not {args.account}")
-    src = Path(args.file).resolve()
-    if not src.is_file():
-        fail(f"deliverable file not found: {args.file}")
-    dest_dir = root / "deliveries" / task["id"]
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / src.name
-    if src != dest.resolve():
-        shutil.copy2(src, dest)
-    task["status"] = "submitted"
-    task["submitted_at"] = now_iso()
-    task["deliverable"] = f"deliveries/{task['id']}/{src.name}"
-    save_task(root, task)
+    with repo_lock(root):
+        task = find_task(root, args.task_id)
+        if task["status"] != "claimed":
+            fail(f"{task['id']} is {task['status']}, not claimed")
+        if task["assignee"] != args.account:
+            fail(f"{task['id']} is assigned to {task['assignee']}, not {args.account}")
+        if is_expired(task.get("lease_expires_at")):
+            fail(f"{task['id']} lease expired; claim it again before submitting")
+        src = Path(args.file).resolve()
+        if not src.is_file():
+            fail(f"deliverable file not found: {args.file}")
+        dest_dir = root / "deliveries" / task["id"]
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / src.name
+        if src != dest.resolve():
+            shutil.copy2(src, dest)
+        task["status"] = "submitted"
+        task["submitted_at"] = now_iso()
+        task["deliverable"] = f"deliveries/{task['id']}/{src.name}"
+        save_task(root, task)
     print(f"submitted {task['id']} -> {task['deliverable']}")
 
 
 def cmd_approve(root: Path, args) -> None:
-    task = find_task(root, args.task_id)
-    if args.account != task["creator"]:
-        fail(f"only creator {task['creator']} can approve")
-    if task["status"] != "submitted":
-        fail(f"{task['id']} is {task['status']}, not submitted")
-    task["status"] = "completed"
-    task["completed_at"] = now_iso()
-    task["review"] = {"approved_by": args.account, "note": (args.note or "").strip() or None}
-    save_task(root, task)
-    append_ledger(root, [{
-        "type": "release", "from": None, "to": task["assignee"],
-        "amount": task["reward"], "task_id": task["id"],
-        "note": f"released for {task['id']}",
-    }])
+    with repo_lock(root):
+        task = find_task(root, args.task_id)
+        if args.account != task["creator"]:
+            fail(f"only creator {task['creator']} can approve")
+        if task["status"] != "submitted":
+            fail(f"{task['id']} is {task['status']}, not submitted")
+        task["status"] = "completed"
+        task["completed_at"] = now_iso()
+        task["review"] = {"approved_by": args.account, "note": (args.note or "").strip() or None}
+        save_task(root, task)
+        append_ledger(root, [{
+            "type": "release", "from": None, "to": task["assignee"],
+            "amount": task["reward"], "task_id": task["id"],
+            "note": f"released for {task['id']}",
+        }])
     print(f"completed {task['id']}; released {task['reward']} to {task['assignee']}")
 
 
 def cmd_cancel(root: Path, args) -> None:
-    task = find_task(root, args.task_id)
-    if args.account != task["creator"]:
-        fail(f"only creator {task['creator']} can cancel")
-    if task["status"] not in ("open", "claimed"):
-        fail(f"{task['id']} is {task['status']}, cannot cancel")
-    task["status"] = "cancelled"
-    task["cancelled_at"] = now_iso()
-    task["review"] = {"cancelled_by": args.account, "note": (args.reason or "").strip() or None}
-    save_task(root, task)
-    append_ledger(root, [{
-        "type": "refund", "from": None, "to": task["creator"],
-        "amount": task["reward"], "task_id": task["id"],
-        "note": f"refund for {task['id']}",
-    }])
+    with repo_lock(root):
+        task = find_task(root, args.task_id)
+        if args.account != task["creator"]:
+            fail(f"only creator {task['creator']} can cancel")
+        if task["status"] not in ("open", "claimed"):
+            fail(f"{task['id']} is {task['status']}, cannot cancel")
+        task["status"] = "cancelled"
+        task["cancelled_at"] = now_iso()
+        task["review"] = {"cancelled_by": args.account, "note": (args.reason or "").strip() or None}
+        save_task(root, task)
+        append_ledger(root, [{
+            "type": "refund", "from": None, "to": task["creator"],
+            "amount": task["reward"], "task_id": task["id"],
+            "note": f"refund for {task['id']}",
+        }])
     print(f"cancelled {task['id']}; refunded {task['reward']} to {task['creator']}")
 
 
@@ -458,6 +556,12 @@ def verify_repo(root: Path) -> tuple:
             errors.append(f"task {tid}: missing cancelled_at")
         if status == "open" and assignee:
             errors.append(f"task {tid}: open task must not have assignee")
+        lease = t.get("lease_expires_at")
+        if lease:
+            try:
+                parse_iso(lease)
+            except (TypeError, ValueError):
+                errors.append(f"task {tid}: invalid lease_expires_at {lease!r}")
 
     # ledger chain
     entries: list = []
@@ -538,10 +642,11 @@ def verify_repo(root: Path) -> tuple:
 
 def cmd_demo(root: Path, args) -> None:
     """Run a full lifecycle demo in a temporary directory without touching this repo."""
+    import shlex
     import tempfile
 
     def step(argv):
-        print(f"$ python temple.py {' '.join(argv)}")
+        print(f"$ temple {shlex.join(argv)}")
         main(["--root", str(demo_root), *argv])
 
     with tempfile.TemporaryDirectory(prefix="temple-demo-") as tmp:
@@ -618,10 +723,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_list)
 
-    sp = sub.add_parser("claim", help="claim an open task")
+    sp = sub.add_parser("claim", help="claim an open task (with a lease so stuck claims can expire)")
     sp.add_argument("task_id")
     sp.add_argument("--as", dest="account", required=True)
+    sp.add_argument("--lease-hours", type=float, default=DEFAULT_LEASE_HOURS,
+                    help=f"hours before the claim expires (default {DEFAULT_LEASE_HOURS}; 0 = no expiry)")
     sp.set_defaults(func=cmd_claim)
+
+    sp = sub.add_parser("reap", help="release claimed tasks whose lease has expired back to open")
+    sp.set_defaults(func=cmd_reap)
 
     sp = sub.add_parser("submit", help="submit a deliverable for a claimed task")
     sp.add_argument("task_id")

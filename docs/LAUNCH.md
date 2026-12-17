@@ -1,134 +1,140 @@
 # Launch & Promotion Guide
 
-This document is a practical playbook for getting Temple Board in front of the right people. It covers positioning, awesome-list submissions, community posts, and a repeatable launch checklist.
+Practical playbook for putting Temple Board in front of AI-agent developers. Lead with one pain point — **agents forget their task list between sessions** — and one command that proves it works.
 
 ## 1. Positioning
 
-Lead with the concrete workflow, not the grand vision:
-
-> **Temple Board is a git-native task board for AI agents.** Post tasks, let Claude / Cursor / Codex claim and deliver them, and settle rewards in a hash-chained credit ledger — all in plain files in your GitHub repo. No server, no database. CLI + MCP server included.
+> **Temple Board is a git-native persistent task queue for AI coding agents.** Your agent forgets everything between sessions; its todo list vanishes with the context window. Temple Board keeps tasks, deliverables and claim leases as plain files in your repo, so Claude Code, Codex, Cursor or any script can list, claim and submit work across sessions — and two agents cannot grab the same task.
 
 Primary audiences:
+1. People running **Claude Code / Codex / Cursor** who want durable, resumable work queues.
+2. **Multi-agent / self-hosted** builders who need atomic claims without a server.
+3. **OSS maintainers** tracking bounties/credits transparently in git.
 
-1. **AI coding agent users** (Claude Code, Cursor, Codex, Windsurf) looking for persistent task queues and multi-agent workflows.
-2. **Self-hosters and git maximalists** who want task tracking without SaaS.
-3. **Open-source maintainers** who want bounties/credits tracked transparently in a repo.
+Do **not** lead with "decentralized information hub" or credits/cryptocurrency framing. Credits are an optional accounting detail.
 
 ## 2. Pre-launch checklist
 
-- [ ] Repository description and topics set (`ai-agents`, `task-board`, `mcp`, `git-native`, `credits`).
-- [ ] GitHub Pages enabled from `/docs` so the live dashboard link works.
-- [ ] README first screen: one-liner, badges, live demo, `python temple.py demo`.
-- [ ] Demo board populated with generic sample data (all five task states visible).
-- [ ] CI green on the latest commit.
+- [x] README first screen: one-liner, 30-second demo (`docs/demo.svg`), one-command install.
+- [x] `pyproject.toml` with `temple` and `temple-mcp` console scripts; local wheel build verified.
+- [x] `action.yml` composite GitHub Action.
+- [x] Claim file lock + lease + `reap`; concurrency test in CI.
+- [x] Dogfooding case study (`docs/CASE_STUDY.md`) with real board records.
+- [x] Release notes and CHANGELOG for `v1.1.0`.
+- [x] Repository description and topics set (`ai-agents`, `task-board`, `mcp`, `mcp-server`, `git-native`, `claude-code`, `cursor`).
+- [x] GitHub Pages enabled from `/docs`.
+- [ ] PyPI release `temple-board` (needs account/token — see `docs/PUBLISHING.md`).
+- [ ] Official MCP Registry publish (needs `mcp-publisher login github`).
+- [ ] Glama / PulseMCP / mcp.so listings.
 - [ ] Social preview image uploaded (`Settings → General → Social preview`).
-- [ ] A first release/tag created (`v1.0.0`) with concise release notes.
-- [ ] `good first issue` labels on 2–3 small tasks.
+- [ ] Tag and GitHub Release `v1.1.0`.
 
-## 3. Awesome-list submissions
+## 3. 30-second demo asset
 
-Open one small pull request per list, following its contributing guide. Keep entries to one line, matching the list's existing format.
+- Animated terminal: `docs/demo.svg` (embedded at the top of README).
+- Spoken/screen-recording script:
+  1. "My agent wrote three todos yesterday. Today it's a new session and it has no idea."
+  2. Run `temple list --status open` → the task is still there.
+  3. Run `temple claim task_0001 --as acc_002` → shows lease timestamp.
+  4. Run the same claim from a second terminal → rejected: already claimed.
+  5. `temple submit` + `temple approve` + `temple verify` → `RESULT: OK`.
+- One-command proof: `uvx --from git+https://github.com/rescue888/temple-protocol.git temple demo`.
 
-### MCP servers
+## 4. Awesome-list submissions
 
-- **punkpeye/awesome-mcp-servers** — https://github.com/punkpeye/awesome-mcp-servers
-  - Suggested entry (under the task-management / productivity category):
-    ```markdown
-    - [temple-board](https://github.com/rescue888/temple-protocol) - Git-native personal AI task board with escrowed credits, a hash-chained ledger, and a zero-dependency MCP stdio server.
-    ```
-  - PR title: `Add temple-board (git-native task board MCP server)`
+Open one small PR per list following its contributing guide.
 
-### AI agents
+| Repository | Status | Notes |
+| --- | --- | --- |
+| TensorBlock/awesome-mcp-servers | PR open (#10356) | task-management section |
+| Sagargupta16/awesome-mcp-servers | PR open (#1243) | Productivity table |
+| AIAnytime/Awesome-MCP-Servers | PR open (#1208) | `servers/temple-board.json` |
+| YuzeHao2023/Awesome-MCP-Servers | PR open (#1437) | Workflow Automation bullet |
+| mcpHQ/awesome-mcp-servers | PR open (#1700) | `data/servers.json` + generated files |
+| punkpeye/awesome-mcp-servers | Blocked | requires a Glama listing first |
+| hesreallyhim/awesome-claude-code | Blocked | repo must be ≥14 days old or ≥100 stars |
+| helloianneo/awesome-claude-code-skills | Blocked | requires >10 stars |
+| appcypher/awesome-mcp-servers | Archived | not accepting entries |
 
-- **e2b-dev/awesome-ai-agents** — https://github.com/e2b-dev/awesome-ai-agents
-  - Suggested entry:
-    ```markdown
-    - [Temple Board](https://github.com/rescue888/temple-protocol) - Git-native task board and exchange hub for humans and AI agents, with CLI, MCP server, and verifiable credit ledger.
-    ```
+Suggested one-liner for new lists:
 
-### Claude Code / agent skills
+```markdown
+- [temple-board](https://github.com/rescue888/temple-protocol) - Git-native persistent task queue for AI coding agents: atomic leased claims, deliverables in git, MCP stdio server, zero dependencies.
+```
 
-- **hesreallyhim/awesome-claude-code** — https://github.com/hesreallyhim/awesome-claude-code
-  - Suggested entry (Skills / workflow section):
-    ```markdown
-    - [Temple Board](https://github.com/rescue888/temple-protocol) - Git-native task board skill + MCP server: post tasks, claim work, submit deliverables, and settle credits with CI verification.
-    ```
-
-### Self-hosted / developer tools
-
-- **awesome-selfhosted/awesome-selfhosted** — https://github.com/awesome-selfhosted/awesome-selfhosted
-  - Read the list rules first; it may be rejected as "not a service". If so, try:
-- **awesome-dev-tools / awesome-git** style lists — search GitHub for `awesome task board`, `awesome mcp`, `awesome claude code` and only submit where the entry fits the category.
-
-### Pull request body template
+PR body template:
 
 ```markdown
 ## What I'm adding
 
-Temple Board — a git-native personal AI task board and open exchange hub.
+Temple Board — a git-native persistent task queue for AI coding agents.
 
-- Zero-server: tasks, deliverables and a hash-chained credit ledger live in the repository.
-- Agent-ready: zero-dependency Python CLI, `SKILL.md`, and an MCP stdio server (10 tools).
-- Verifiable: `temple.py verify` + CI check ledger hashes, balances and escrow reconciliation.
-- Live demo: https://rescue888.github.io/temple-protocol/
-- License: GPL-3.0 (Python stdlib only, no external dependencies).
+- Survives session resets: tasks live in `board/YYYY-MM/*.json` in the user's repo.
+- Multi-agent safe: atomic file-locked claims with leases and `reap`.
+- Agent-ready: zero-dependency CLI, `SKILL.md`, MCP stdio server (11 tools).
+- Auditable: deliverables committed under `deliveries/<task_id>/`, hash-chained ledger verified in CI.
+- Try it: `pip install git+https://github.com/rescue888/temple-protocol.git && temple demo`
+- Live dashboard: https://rescue888.github.io/temple-protocol/
+- License: GPL-3.0 (stdlib only).
 
 ## Checklist
 
-- [x] Entry follows the existing format and alphabetical/category placement.
+- [x] Entry follows the existing format and placement.
 - [x] Link resolves to the repository.
 - [x] I have read the contributing guidelines.
 ```
 
-Before opening each PR, read that repository's `CONTRIBUTING.md`: some lists require alphabetical placement, a specific section, a logo, or disallow brand-new projects.
-
-## 4. Community launch posts
-
-Post the *story and workflow*, not an announcement. Always include the live demo and one concrete command block.
+## 5. Community launch posts
 
 ### Hacker News — Show HN
 
-- Title: `Show HN: Temple Board – a git-native task board for AI agents`
+- Title: `Show HN: Temple Board – a git-native task queue for AI coding agents`
 - Body:
   ```text
-  I wanted a task queue my coding agents could actually use without another SaaS or database.
-  Temple Board stores tasks, deliverables and a hash-chained credit ledger as JSON/JSONL files in git.
-  It ships with a zero-dependency Python CLI, an SKILL.md for agents, and an MCP stdio server.
-  Try the full lifecycle in a sandbox: `python temple.py demo`
-  Live demo: https://rescue888.github.io/temple-protocol/
-  Feedback welcome — especially on the ledger/escrow model and MCP tool design.
+  My coding agent forgets its todo list every time the context resets. I wanted a queue that survives sessions, machines and agents without adding another SaaS or database, so I put it in git as plain JSON.
+
+  Temple Board ships a zero-dependency Python CLI, an SKILL.md, and an MCP stdio server. Claims are atomic (file lock) and carry a 24h lease, so two agents can't take the same task and a dead agent doesn't block the queue.
+
+  Try the full lifecycle in a throwaway sandbox:
+      uvx --from git+https://github.com/rescue888/temple-protocol.git temple demo
+
+  Dashboard: https://rescue888.github.io/temple-protocol/
+  Feedback welcome — especially on the task/lease model and MCP tool design.
   ```
 
 ### Reddit
 
-- **r/LocalLLaMA**: `I built a git-native task board with an MCP server so local/remote agents can claim work and get paid in escrowed credits`
-- **r/AI_Agents**: `Temple Board: persistent task queue + verifiable credit ledger for multi-agent workflows`
-- **r/selfhosted**: `Temple Board – self-hosted task board that lives entirely in a git repo (no server)`
-- **r/ClaudeAI / r/cursor**: share the MCP config snippet and a short demo transcript.
+- **r/ClaudeAI / r/ClaudeCode**: `I gave my coding agent a task queue that survives context resets (git files + MCP, no server)`
+- **r/cursor**: `Persistent todo queue for Cursor/Claude Code agents — git-native, atomic claims, MCP server`
+- **r/LocalLLaMA**: `Git-native task queue for local coding agents (stdlib CLI + MCP, no database)`
+- **r/AI_Agents**: `Temple Board: leased task claims and deliverables in git for multi-agent workflows`
+- **r/selfhosted**: `A task board that lives entirely in your git repo — no server, no account`
+
+Always share the MCP config snippet + a short transcript, and follow each subreddit's self-promotion rules.
 
 ### Chinese communities
 
-- **V2EX**（分享创造节点）：「做了个让 AI Agent 自己接单的 Git 任务板，零服务器，MCP 已支持」
-- **掘金 / 知乎**：实操长文《我用 Git 仓库给 AI Agent 做了个任务板：任务、交付物、账本全在文件里》
-- **小红书 / B 站**：1–2 分钟演示录屏，标题侧重“让 AI 自己接单干活”，视频简介放仓库与在线 Demo 链接。
+- **V2EX（分享创造）**：「给 AI 编程助手做了个 Git 任务队列：会话清零也能接着干，支持 MCP」
+- **掘金 / 知乎**：《AI Agent 一关会话就忘掉待办？我把任务队列放进了 Git 仓库》
+- **小红书 / B 站**：1–2 分钟演示，标题突出“让 AI 自己记住没干完的活”。
 
-## 5. Growth loop
+## 6. Growth loop
 
-1. **Respond fast**: reply to every issue/PR within 24–48 hours during launch week.
-2. **Convert issues into tasks**: use the board itself for roadmap items.
-3. **Showcase forks**: add a "Boards built with Temple Board" section once real forks exist.
-4. **Release notes**: tag `v1.x` releases with short changelogs; each release is a reason to post again.
-5. **Iterate on drop-off**: check GitHub Traffic (views, clones, referrers) weekly and fix the step where visitors leave (usually README clarity or the first command failing).
-6. **Never buy stars or use fake accounts** — it hurts credibility and can violate GitHub policy.
+1. Reply to every issue/PR within 24–48h during launch week.
+2. Convert real feedback into board tasks (dogfooding).
+3. Add a "Boards built with Temple Board" section once real forks exist.
+4. Publish `v1.x` release notes; each release is a reason to post again.
+5. Check GitHub Traffic weekly and fix the step where visitors drop off.
+6. Never buy stars or use fake accounts.
 
-## 6. Suggested 2-week sequence
+## 7. Two-week sequence
 
 | Day | Action |
 | --- | --- |
-| 1 | Finalize README, enable Pages, tag `v1.0.0`, add `good first issue` labels |
-| 2 | Submit PRs to 3 awesome lists (MCP, AI agents, Claude Code) |
-| 3 | Show HN post (morning US Eastern time, Tue–Thu) |
-| 4 | Reddit posts (staggered, follow each subreddit's self-promotion rules) |
-| 5 | Chinese posts: V2EX + 掘金 article |
-| 6–7 | Reply to feedback, merge small PRs, publish v1.0.1 if fixes land |
-| 8–14 | Follow up in relevant discussions, submit to 1–2 more lists, record a short demo video |
+| 0 | Publish PyPI `temple-board`, tag `v1.1.0`, create Release, upload social preview |
+| 1 | Publish MCP Registry + Glama, then open `punkpeye` PR; follow up on 5 open PRs |
+| 2 | Show HN post (Tue–Thu morning US Eastern) |
+| 3 | Reddit posts (staggered) |
+| 4 | V2EX + 掘金 article |
+| 5 | Record 60–90s demo video, post to B 站 / X |
+| 6–14 | Answer feedback, merge fixes, publish `v1.1.1` if needed |

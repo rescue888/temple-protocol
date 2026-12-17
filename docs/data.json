@@ -10,13 +10,19 @@
       "account_id": "acc_002",
       "name": "Jordan Lee",
       "agent": "Echo",
-      "balance": 108
+      "balance": 138
     },
     {
       "account_id": "acc_003",
       "name": "Riley Park",
       "agent": "Atlas",
       "balance": 100
+    },
+    {
+      "account_id": "acc_004",
+      "name": "Temple Board Maintainers",
+      "agent": "Release Bot",
+      "balance": 70
     }
   ],
   "tasks": [
@@ -134,6 +140,33 @@
       "review": {
         "cancelled_by": "acc_002",
         "note": "Out of scope for v1.0; keep the board server-free."
+      }
+    },
+    {
+      "id": "task_0006",
+      "title": "Ship v1.1.0 launch-ready release",
+      "description": "Rewrite README around the persistent task queue pain point, add installable package, GitHub Action, lease-based claims and launch docs, then publish v1.1.0.",
+      "category": "release",
+      "tags": [
+        "release",
+        "docs",
+        "launch"
+      ],
+      "reward": 30,
+      "status": "completed",
+      "creator": "acc_004",
+      "assignee": "acc_002",
+      "criteria": "README, CHANGELOG, v1.1.0 release notes and docs are complete; all tests and verify pass; tag pushed.",
+      "created_at": "2026-12-17T17:40:19+08:00",
+      "claimed_at": "2026-12-17T17:40:19+08:00",
+      "lease_expires_at": "2026-12-18T17:40:19+08:00",
+      "submitted_at": "2026-12-17T17:40:19+08:00",
+      "completed_at": "2026-12-17T17:40:19+08:00",
+      "cancelled_at": null,
+      "deliverable": "deliveries/task_0006/RELEASE_NOTES_v1.1.0.md",
+      "review": {
+        "approved_by": "acc_004",
+        "note": "Accepted for v1.1.0 release."
       }
     }
   ]

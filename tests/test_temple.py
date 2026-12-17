@@ -2,8 +2,12 @@
 import contextlib
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 
 import temple
@@ -133,6 +137,78 @@ class TempleBoardTests(unittest.TestCase):
         f.write_text("x", encoding="utf-8")
         code, _, _ = self.run_cli("submit", "task_0001", "--as", "acc_002", "--file", str(f))
         self.assertEqual(code, 1)
+
+    def test_lease_expiry_reclaim_submit_and_reap(self):
+        self.run_cli("register", "--name", "Alice")
+        self.run_cli("register", "--name", "Bob")
+        self.run_cli("register", "--name", "Cara")
+        self.run_cli("post", "lease test", "--as", "acc_001", "--reward", "40")
+        code, out, _ = self.run_cli("claim", "task_0001", "--as", "acc_002", "--lease-hours", "2")
+        self.assertEqual(code, 0)
+        t = temple.load_tasks(self.root)["task_0001"]
+        self.assertIsNotNone(t["lease_expires_at"])
+        self.assertTrue(temple.is_expired(t["lease_expires_at"]) is False)
+
+        # Force expiry, then another account can take the task over.
+        t["lease_expires_at"] = (temple.datetime.now(temple.CST) - timedelta(minutes=1)).isoformat(
+            timespec="seconds")
+        temple.save_task(self.root, t)
+        code, out, _ = self.run_cli("claim", "task_0001", "--as", "acc_003")
+        self.assertEqual(code, 0)
+        self.assertIn("reclaimed", out)
+        self.assertEqual(temple.load_tasks(self.root)["task_0001"]["assignee"], "acc_003")
+
+        # Expired assignee cannot submit.
+        t = temple.load_tasks(self.root)["task_0001"]
+        t["lease_expires_at"] = (temple.datetime.now(temple.CST) - timedelta(minutes=1)).isoformat(
+            timespec="seconds")
+        temple.save_task(self.root, t)
+        f = self.root / "late.txt"
+        f.write_text("late", encoding="utf-8")
+        code, _, err = self.run_cli("submit", "task_0001", "--as", "acc_003", "--file", str(f))
+        self.assertEqual(code, 1)
+        self.assertIn("lease expired", err)
+
+        # reap puts expired claimed tasks back to open, without touching the ledger.
+        entries_before = len(temple.load_ledger(self.root))
+        code, out, _ = self.run_cli("reap")
+        self.assertEqual(code, 0)
+        self.assertIn("task_0001", out)
+        task = temple.load_tasks(self.root)["task_0001"]
+        self.assertEqual(task["status"], "open")
+        self.assertIsNone(task["assignee"])
+        self.assertEqual(len(temple.load_ledger(self.root)), entries_before)
+        self.assertEqual(self.verify()[0], [])
+
+        # Full flow after reclaim still balances.
+        self.run_cli("claim", "task_0001", "--as", "acc_002", "--lease-hours", "0")
+        self.assertEqual(self.run_cli("submit", "task_0001", "--as", "acc_002", "--file", str(f))[0], 0)
+        self.assertEqual(self.run_cli("approve", "task_0001", "--as", "acc_001")[0], 0)
+        errors, summary = self.verify()
+        self.assertEqual(errors, [])
+        self.assertEqual(summary["balances"], {"acc_001": 60, "acc_002": 140, "acc_003": 100})
+
+    def test_concurrent_claim_has_single_winner(self):
+        self.run_cli("register", "--name", "Alice")
+        self.run_cli("register", "--name", "Bob")
+        self.run_cli("register", "--name", "Cara")
+        self.run_cli("post", "race", "--as", "acc_001", "--reward", "25")
+        repo = Path(__file__).resolve().parent.parent
+        script = str(repo / "temple.py")
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        procs = [
+            subprocess.Popen([sys.executable, script, "--root", str(self.root), "claim", "task_0001", "--as", acct],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+            for acct in ("acc_002", "acc_003")
+        ]
+        results = [p.communicate(timeout=20) for p in procs]
+        codes = [p.returncode for p in procs]
+        self.assertEqual(sorted(codes), [0, 1], results)
+        task = temple.load_tasks(self.root)["task_0001"]
+        self.assertEqual(task["status"], "claimed")
+        self.assertIn(task["assignee"], ("acc_002", "acc_003"))
+        self.assertEqual(self.verify()[0], [])
+        self.assertFalse((self.root / ".temple.lock").exists())
 
 
 if __name__ == "__main__":

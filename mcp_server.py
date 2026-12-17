@@ -20,7 +20,7 @@ from pathlib import Path
 import temple
 
 SERVER_NAME = "temple-board"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.1.0"
 PROTOCOL_VERSION = "2024-11-05"
 
 TOOLS = [
@@ -80,12 +80,21 @@ TOOLS = [
     },
     {
         "name": "claim_task",
-        "description": "Claim an open task as the given account (creator cannot claim their own task).",
+        "description": "Claim an open task as the given account (creator cannot claim their own task). Claims carry a lease (default 24h) so a stuck agent cannot hold a task forever.",
         "inputSchema": {
             "type": "object",
-            "properties": {"task_id": {"type": "string"}, "as": {"type": "string"}},
+            "properties": {
+                "task_id": {"type": "string"},
+                "as": {"type": "string"},
+                "lease_hours": {"type": "number", "description": "Hours before the claim expires (default 24; 0 = no expiry)"},
+            },
             "required": ["task_id", "as"],
         },
+    },
+    {
+        "name": "reap_tasks",
+        "description": "Release claimed tasks whose lease has expired back to open state.",
+        "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "submit_task",
@@ -195,7 +204,13 @@ def run_tool(root: Path, name: str, args: dict) -> dict:
             code, text = call_cli(root, argv)
             return ok(text, code)
         if name == "claim_task":
-            code, text = call_cli(root, ["claim", str(args.get("task_id", "")), "--as", str(args.get("as", ""))])
+            argv = ["claim", str(args.get("task_id", "")), "--as", str(args.get("as", ""))]
+            if args.get("lease_hours") is not None:
+                argv += ["--lease-hours", str(args["lease_hours"])]
+            code, text = call_cli(root, argv)
+            return ok(text, code)
+        if name == "reap_tasks":
+            code, text = call_cli(root, ["reap"])
             return ok(text, code)
         if name == "submit_task":
             file_path = str(args.get("file", ""))
@@ -264,8 +279,16 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Temple Board MCP stdio server")
     parser.add_argument("--root", default=None, help="Path to the Temple Board repository (default: script directory)")
     args = parser.parse_args(argv)
-    root = Path(args.root).resolve() if args.root else Path(
-        os.environ.get("TEMPLE_ROOT") or Path(__file__).resolve().parent).resolve()
+    if args.root:
+        root = Path(args.root).resolve()
+    elif os.environ.get("TEMPLE_ROOT"):
+        root = Path(os.environ["TEMPLE_ROOT"]).resolve()
+    else:
+        cwd = Path.cwd()
+        if any((cwd / name).exists() for name in ("board", "accounts", "ledger", ".git")):
+            root = cwd.resolve()
+        else:
+            root = Path(__file__).resolve().parent
 
     for line in sys.stdin:
         line = line.strip()
