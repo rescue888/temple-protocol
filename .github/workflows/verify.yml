@@ -1,0 +1,30 @@
+name: Verify Temple Board
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify board, escrow and ledger hash chain
+        run: python temple.py verify
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Ensure dashboard data is up to date
+        run: |
+          python temple.py export --out docs/data.json
+          if ! git diff --quiet -- docs/data.json; then
+            echo "docs/data.json is stale. Run: python temple.py export"
+            git diff -- docs/data.json
+            exit 1
+          fi

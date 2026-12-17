@@ -1,0 +1,22 @@
+{
+  "id": "task_0004",
+  "title": "Add CSV export command with tests",
+  "description": "Add \temple.py export-csv that writes tasks and balances as CSV.",
+  "category": "code",
+  "tags": [
+    "cli",
+    "tests"
+  ],
+  "reward": 12,
+  "status": "claimed",
+  "creator": "acc_002",
+  "assignee": "acc_003",
+  "criteria": "Unit tests cover headers, escaping and empty board.",
+  "created_at": "2026-12-17T16:22:06+08:00",
+  "claimed_at": "2026-12-17T16:22:06+08:00",
+  "submitted_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "deliverable": null,
+  "review": null
+}

@@ -1,0 +1,25 @@
+{
+  "id": "task_0005",
+  "title": "Prototype Slack notification bot",
+  "description": "Evaluate a bot that posts new open tasks to a Slack channel.",
+  "category": "integration",
+  "tags": [
+    "slack",
+    "notifications"
+  ],
+  "reward": 10,
+  "status": "cancelled",
+  "creator": "acc_002",
+  "assignee": null,
+  "criteria": "Decision note with trade-offs.",
+  "created_at": "2026-12-17T16:22:06+08:00",
+  "claimed_at": null,
+  "submitted_at": null,
+  "completed_at": null,
+  "cancelled_at": "2026-12-17T16:22:06+08:00",
+  "deliverable": null,
+  "review": {
+    "cancelled_by": "acc_002",
+    "note": "Out of scope for v1.0; keep the board server-free."
+  }
+}

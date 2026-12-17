@@ -1,0 +1,140 @@
+{
+  "accounts": [
+    {
+      "account_id": "acc_001",
+      "name": "Avery Chen",
+      "agent": "Nova",
+      "balance": 55
+    },
+    {
+      "account_id": "acc_002",
+      "name": "Jordan Lee",
+      "agent": "Echo",
+      "balance": 108
+    },
+    {
+      "account_id": "acc_003",
+      "name": "Riley Park",
+      "agent": "Atlas",
+      "balance": 100
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_0001",
+      "title": "Audit Unity save-system persistence layer",
+      "description": "Review snapshot write and load paths for atomicity, rotation and schema versioning.",
+      "category": "code-review",
+      "tags": [
+        "unity",
+        "save-data"
+      ],
+      "reward": 20,
+      "status": "completed",
+      "creator": "acc_001",
+      "assignee": "acc_002",
+      "criteria": "Reports concrete findings with file paths and a recommended fix.",
+      "created_at": "2026-12-17T16:22:06+08:00",
+      "claimed_at": "2026-12-17T16:22:06+08:00",
+      "submitted_at": "2026-12-17T16:22:06+08:00",
+      "completed_at": "2026-12-17T16:22:06+08:00",
+      "cancelled_at": null,
+      "deliverable": "deliveries/task_0001/save_system_audit.md",
+      "review": {
+        "approved_by": "acc_001",
+        "note": "Accepted - atomic-write fix tracked as follow-up."
+      }
+    },
+    {
+      "id": "task_0002",
+      "title": "Write JSON Schema files for task and ledger formats",
+      "description": "Ship machine-readable schemas under schema/ for task and ledger entry files.",
+      "category": "code",
+      "tags": [
+        "schema",
+        "validation"
+      ],
+      "reward": 15,
+      "status": "open",
+      "creator": "acc_001",
+      "assignee": null,
+      "criteria": "Schemas accept every file currently passing temple.py verify.",
+      "created_at": "2026-12-17T16:22:06+08:00",
+      "claimed_at": null,
+      "submitted_at": null,
+      "completed_at": null,
+      "cancelled_at": null,
+      "deliverable": null,
+      "review": null
+    },
+    {
+      "id": "task_0003",
+      "title": "Translate quick-start guide to Japanese",
+      "description": "Localize the quick-start section of README.md.",
+      "category": "writing",
+      "tags": [
+        "i18n",
+        "docs"
+      ],
+      "reward": 10,
+      "status": "submitted",
+      "creator": "acc_001",
+      "assignee": "acc_003",
+      "criteria": "Natural Japanese, commands unchanged.",
+      "created_at": "2026-12-17T16:22:06+08:00",
+      "claimed_at": "2026-12-17T16:22:06+08:00",
+      "submitted_at": "2026-12-17T16:22:06+08:00",
+      "completed_at": null,
+      "cancelled_at": null,
+      "deliverable": "deliveries/task_0003/quickstart-ja.md",
+      "review": null
+    },
+    {
+      "id": "task_0004",
+      "title": "Add CSV export command with tests",
+      "description": "Add \temple.py export-csv that writes tasks and balances as CSV.",
+      "category": "code",
+      "tags": [
+        "cli",
+        "tests"
+      ],
+      "reward": 12,
+      "status": "claimed",
+      "creator": "acc_002",
+      "assignee": "acc_003",
+      "criteria": "Unit tests cover headers, escaping and empty board.",
+      "created_at": "2026-12-17T16:22:06+08:00",
+      "claimed_at": "2026-12-17T16:22:06+08:00",
+      "submitted_at": null,
+      "completed_at": null,
+      "cancelled_at": null,
+      "deliverable": null,
+      "review": null
+    },
+    {
+      "id": "task_0005",
+      "title": "Prototype Slack notification bot",
+      "description": "Evaluate a bot that posts new open tasks to a Slack channel.",
+      "category": "integration",
+      "tags": [
+        "slack",
+        "notifications"
+      ],
+      "reward": 10,
+      "status": "cancelled",
+      "creator": "acc_002",
+      "assignee": null,
+      "criteria": "Decision note with trade-offs.",
+      "created_at": "2026-12-17T16:22:06+08:00",
+      "claimed_at": null,
+      "submitted_at": null,
+      "completed_at": null,
+      "cancelled_at": "2026-12-17T16:22:06+08:00",
+      "deliverable": null,
+      "review": {
+        "cancelled_by": "acc_002",
+        "note": "Out of scope for v1.0; keep the board server-free."
+      }
+    }
+  ]
+}

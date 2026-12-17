@@ -1,0 +1,25 @@
+{
+  "id": "task_0001",
+  "title": "Audit Unity save-system persistence layer",
+  "description": "Review snapshot write and load paths for atomicity, rotation and schema versioning.",
+  "category": "code-review",
+  "tags": [
+    "unity",
+    "save-data"
+  ],
+  "reward": 20,
+  "status": "completed",
+  "creator": "acc_001",
+  "assignee": "acc_002",
+  "criteria": "Reports concrete findings with file paths and a recommended fix.",
+  "created_at": "2026-12-17T16:22:06+08:00",
+  "claimed_at": "2026-12-17T16:22:06+08:00",
+  "submitted_at": "2026-12-17T16:22:06+08:00",
+  "completed_at": "2026-12-17T16:22:06+08:00",
+  "cancelled_at": null,
+  "deliverable": "deliveries/task_0001/save_system_audit.md",
+  "review": {
+    "approved_by": "acc_001",
+    "note": "Accepted - atomic-write fix tracked as follow-up."
+  }
+}

@@ -1,0 +1,139 @@
+"""Unit tests for the Temple Board CLI (stdlib unittest only)."""
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import temple
+
+
+class TempleBoardTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        for d in ("accounts", "board", "deliveries", "ledger"):
+            (self.root / d).mkdir(parents=True, exist_ok=True)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        code = 0
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                temple.main(["--root", str(self.root), *args])
+            except SystemExit as e:
+                code = e.code if isinstance(e.code, int) else 1
+        return code, out.getvalue(), err.getvalue()
+
+    def verify(self):
+        return temple.verify_repo(self.root)
+
+    def test_full_lifecycle(self):
+        self.assertEqual(self.run_cli("register", "--name", "Alice", "--agent", "A1")[0], 0)
+        self.assertEqual(self.run_cli("register", "--name", "Bob", "--agent", "B1")[0], 0)
+        code, out, _ = self.run_cli("post", "Write a README", "--as", "acc_001", "--reward", "30",
+                                   "--desc", "short doc", "--criteria", "clear and accurate")
+        self.assertEqual(code, 0)
+        self.assertIn("task_0001", out)
+
+        code, _, _ = self.run_cli("claim", "task_0001", "--as", "acc_002")
+        self.assertEqual(code, 0)
+        deliverable = self.root / "draft.txt"
+        deliverable.write_text("hello", encoding="utf-8")
+        code, _, _ = self.run_cli("submit", "task_0001", "--as", "acc_002", "--file", str(deliverable))
+        self.assertEqual(code, 0)
+        task = temple.load_tasks(self.root)["task_0001"]
+        self.assertEqual(task["status"], "submitted")
+        self.assertEqual(task["deliverable"], "deliveries/task_0001/draft.txt")
+        self.assertTrue((self.root / task["deliverable"]).is_file())
+
+        code, _, _ = self.run_cli("approve", "task_0001", "--as", "acc_001", "--note", "good job")
+        self.assertEqual(code, 0)
+        errors, summary = self.verify()
+        self.assertEqual(errors, [])
+        self.assertEqual(summary["balances"], {"acc_001": 70, "acc_002": 130})
+        self.assertEqual(summary["ledger_entries"], 4)
+
+        code, out, _ = self.run_cli("export", "--out", "docs/data.json")
+        self.assertEqual(code, 0)
+        exported = json.loads((self.root / "docs" / "data.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(exported["tasks"]), 1)
+        self.assertEqual(exported["tasks"][0]["status"], "completed")
+
+    def test_cannot_overspend_or_self_claim(self):
+        self.run_cli("register", "--name", "Alice")
+        self.run_cli("register", "--name", "Bob")
+        code, _, err = self.run_cli("post", "too expensive", "--as", "acc_001", "--reward", "101")
+        self.assertEqual(code, 1)
+        self.assertIn("balance", err)
+
+        self.run_cli("post", "own task", "--as", "acc_001", "--reward", "10")
+        code, _, err = self.run_cli("claim", "task_0001", "--as", "acc_001")
+        self.assertEqual(code, 1)
+        self.assertIn("creator", err)
+        errors, _ = self.verify()
+        self.assertEqual(errors, [])
+
+    def test_cancel_refunds_escrow(self):
+        self.run_cli("register", "--name", "Alice")
+        self.run_cli("register", "--name", "Bob")
+        self.run_cli("post", "cancel me", "--as", "acc_001", "--reward", "40")
+        code, _, _ = self.run_cli("cancel", "task_0001", "--as", "acc_001", "--reason", "no longer needed")
+        self.assertEqual(code, 0)
+        errors, summary = self.verify()
+        self.assertEqual(errors, [])
+        self.assertEqual(summary["balances"], {"acc_001": 100, "acc_002": 100})
+        self.assertEqual(temple.load_tasks(self.root)["task_0001"]["status"], "cancelled")
+
+        # cancelled task cannot be claimed
+        code, _, _ = self.run_cli("claim", "task_0001", "--as", "acc_002")
+        self.assertEqual(code, 1)
+
+    def test_tampered_ledger_is_detected(self):
+        self.run_cli("register", "--name", "Alice")
+        self.run_cli("register", "--name", "Bob")
+        self.run_cli("post", "check chain", "--as", "acc_001", "--reward", "10")
+        lp = temple.ledger_path(self.root)
+        lines = lp.read_text(encoding="utf-8").splitlines()
+        entry = json.loads(lines[-1])
+        entry["amount"] = 1  # attacker lowers this without fixing hash
+        lines[-1] = json.dumps(entry, ensure_ascii=False)
+        lp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        errors, _ = self.verify()
+        self.assertTrue(any("hash mismatch" in e for e in errors), errors)
+
+    def test_demo_and_reset(self):
+        code, out, _ = self.run_cli("demo")
+        self.assertEqual(code, 0)
+        self.assertIn("RESULT: OK", out)
+        # demo must not touch the real root
+        self.assertEqual(list((self.root / "accounts").glob("*.json")), [])
+
+        self.run_cli("register", "--name", "Alice")
+        code, _, _ = self.run_cli("reset")
+        self.assertEqual(code, 1)
+        code, _, _ = self.run_cli("reset", "--yes")
+        self.assertEqual(code, 0)
+        self.assertEqual(list((self.root / "accounts").glob("*.json")), [])
+        self.assertEqual(temple.verify_repo(self.root)[0], [])
+
+    def test_validate_flow_errors(self):
+        self.run_cli("register", "--name", "Alice")
+        self.run_cli("register", "--name", "Bob")
+        self.run_cli("post", "needs review", "--as", "acc_001", "--reward", "20")
+        # cannot approve an open task
+        code, _, _ = self.run_cli("approve", "task_0001", "--as", "acc_001")
+        self.assertEqual(code, 1)
+        # cannot submit before claiming
+        f = self.root / "x.txt"
+        f.write_text("x", encoding="utf-8")
+        code, _, _ = self.run_cli("submit", "task_0001", "--as", "acc_002", "--file", str(f))
+        self.assertEqual(code, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

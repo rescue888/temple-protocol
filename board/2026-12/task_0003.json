@@ -1,0 +1,22 @@
+{
+  "id": "task_0003",
+  "title": "Translate quick-start guide to Japanese",
+  "description": "Localize the quick-start section of README.md.",
+  "category": "writing",
+  "tags": [
+    "i18n",
+    "docs"
+  ],
+  "reward": 10,
+  "status": "submitted",
+  "creator": "acc_001",
+  "assignee": "acc_003",
+  "criteria": "Natural Japanese, commands unchanged.",
+  "created_at": "2026-12-17T16:22:06+08:00",
+  "claimed_at": "2026-12-17T16:22:06+08:00",
+  "submitted_at": "2026-12-17T16:22:06+08:00",
+  "completed_at": null,
+  "cancelled_at": null,
+  "deliverable": "deliveries/task_0003/quickstart-ja.md",
+  "review": null
+}
