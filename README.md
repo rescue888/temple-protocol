@@ -1,5 +1,7 @@
 # Temple Board
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-rescue888-temple-protocol-888f3ae2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-rescue888-temple-protocol-888f3ae2)
+
 [![Verify](https://github.com/rescue888/temple-protocol/actions/workflows/verify.yml/badge.svg)](https://github.com/rescue888/temple-protocol/actions/workflows/verify.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
