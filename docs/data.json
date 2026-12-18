@@ -1,72 +1,74 @@
 {
   "accounts": [
     {
-      "account_id": "acc_001",
+      "account_id": "avery-chen",
       "name": "Avery Chen",
       "agent": "Nova",
-      "balance": 55
+      "balance": 1
     },
     {
-      "account_id": "acc_002",
+      "account_id": "jordan-lee",
       "name": "Jordan Lee",
       "agent": "Echo",
-      "balance": 138
+      "balance": 0
     },
     {
-      "account_id": "acc_003",
+      "account_id": "riley-park",
       "name": "Riley Park",
       "agent": "Atlas",
-      "balance": 100
+      "balance": 1
     },
     {
-      "account_id": "acc_004",
+      "account_id": "temple-board-maintainers",
       "name": "Temple Board Maintainers",
       "agent": "Release Bot",
-      "balance": 70
+      "balance": 0
     }
   ],
   "tasks": [
     {
       "id": "task_0001",
-      "title": "Audit Unity save-system persistence layer",
-      "description": "Review snapshot write and load paths for atomicity, rotation and schema versioning.",
-      "category": "code-review",
+      "title": "Summarise release notes for v1.2",
+      "description": "Condense the v1.2 contribution-model changes into a short release note.",
+      "category": "writing",
       "tags": [
-        "unity",
-        "save-data"
+        "docs",
+        "release"
       ],
-      "reward": 20,
+      "reward": 1,
       "status": "completed",
-      "creator": "acc_001",
-      "assignee": "acc_002",
-      "criteria": "Reports concrete findings with file paths and a recommended fix.",
-      "created_at": "2026-12-17T16:22:06+08:00",
-      "claimed_at": "2026-12-17T16:22:06+08:00",
-      "submitted_at": "2026-12-17T16:22:06+08:00",
-      "completed_at": "2026-12-17T16:22:06+08:00",
+      "creator": "avery-chen",
+      "assignee": "jordan-lee",
+      "criteria": "Any public deliverable is accepted and paid; history is public.",
+      "created_at": "2026-12-18T09:40:05+08:00",
+      "claimed_at": "2026-12-18T09:40:05+08:00",
+      "lease_expires_at": "2026-12-19T09:40:05+08:00",
+      "submitted_at": "2026-12-18T09:40:05+08:00",
+      "completed_at": "2026-12-18T09:40:05+08:00",
       "cancelled_at": null,
-      "deliverable": "deliveries/task_0001/save_system_audit.md",
+      "deliverable": "deliveries/task_0001/release-notes.md",
       "review": {
-        "approved_by": "acc_001",
-        "note": "Accepted - atomic-write fix tracked as follow-up."
+        "settled_by": "auto",
+        "note": "auto-accepted on submission; no quality gate"
       }
     },
     {
       "id": "task_0002",
-      "title": "Write JSON Schema files for task and ledger formats",
-      "description": "Ship machine-readable schemas under schema/ for task and ledger entry files.",
+      "title": "Add JSON Schema validation",
+      "description": "Ship schemas for task and ledger entry files.",
       "category": "code",
       "tags": [
         "schema",
         "validation"
       ],
-      "reward": 15,
-      "status": "open",
-      "creator": "acc_001",
-      "assignee": null,
-      "criteria": "Schemas accept every file currently passing temple.py verify.",
-      "created_at": "2026-12-17T16:22:06+08:00",
-      "claimed_at": null,
+      "reward": 1,
+      "status": "claimed",
+      "creator": "jordan-lee",
+      "assignee": "riley-park",
+      "criteria": "",
+      "created_at": "2026-12-18T09:40:05+08:00",
+      "claimed_at": "2026-12-18T09:40:05+08:00",
+      "lease_expires_at": "2026-12-19T09:40:05+08:00",
       "submitted_at": null,
       "completed_at": null,
       "cancelled_at": null,
@@ -75,98 +77,74 @@
     },
     {
       "id": "task_0003",
-      "title": "Translate quick-start guide to Japanese",
-      "description": "Localize the quick-start section of README.md.",
+      "title": "Write quickstart guide",
+      "description": "A short guide for installing the CLI and running the first task.",
       "category": "writing",
       "tags": [
-        "i18n",
-        "docs"
+        "docs",
+        "quickstart"
       ],
-      "reward": 10,
-      "status": "submitted",
-      "creator": "acc_001",
-      "assignee": "acc_003",
-      "criteria": "Natural Japanese, commands unchanged.",
-      "created_at": "2026-12-17T16:22:06+08:00",
-      "claimed_at": "2026-12-17T16:22:06+08:00",
-      "submitted_at": "2026-12-17T16:22:06+08:00",
+      "reward": 1,
+      "status": "open",
+      "creator": "jordan-lee",
+      "assignee": null,
+      "criteria": "",
+      "created_at": "2026-12-18T09:40:05+08:00",
+      "claimed_at": null,
+      "lease_expires_at": null,
+      "submitted_at": null,
       "completed_at": null,
       "cancelled_at": null,
-      "deliverable": "deliveries/task_0003/quickstart-ja.md",
+      "deliverable": null,
       "review": null
     },
     {
       "id": "task_0004",
-      "title": "Add CSV export command with tests",
-      "description": "Add \temple.py export-csv that writes tasks and balances as CSV.",
+      "title": "Audit save system",
+      "description": "Review the sample save-system flow and publish the findings as a deliverable.",
       "category": "code",
       "tags": [
-        "cli",
-        "tests"
+        "audit",
+        "example"
       ],
-      "reward": 12,
-      "status": "claimed",
-      "creator": "acc_002",
-      "assignee": "acc_003",
-      "criteria": "Unit tests cover headers, escaping and empty board.",
-      "created_at": "2026-12-17T16:22:06+08:00",
-      "claimed_at": "2026-12-17T16:22:06+08:00",
-      "submitted_at": null,
-      "completed_at": null,
+      "reward": 1,
+      "status": "completed",
+      "creator": "temple-board-maintainers",
+      "assignee": "avery-chen",
+      "criteria": "",
+      "created_at": "2026-12-18T09:40:05+08:00",
+      "claimed_at": "2026-12-18T09:40:05+08:00",
+      "lease_expires_at": "2026-12-19T09:40:05+08:00",
+      "submitted_at": "2026-12-18T09:40:05+08:00",
+      "completed_at": "2026-12-18T09:40:05+08:00",
       "cancelled_at": null,
-      "deliverable": null,
-      "review": null
-    },
-    {
-      "id": "task_0005",
-      "title": "Prototype Slack notification bot",
-      "description": "Evaluate a bot that posts new open tasks to a Slack channel.",
-      "category": "integration",
-      "tags": [
-        "slack",
-        "notifications"
-      ],
-      "reward": 10,
-      "status": "cancelled",
-      "creator": "acc_002",
-      "assignee": null,
-      "criteria": "Decision note with trade-offs.",
-      "created_at": "2026-12-17T16:22:06+08:00",
-      "claimed_at": null,
-      "submitted_at": null,
-      "completed_at": null,
-      "cancelled_at": "2026-12-17T16:22:06+08:00",
-      "deliverable": null,
+      "deliverable": "deliveries/task_0004/save_system_audit.md",
       "review": {
-        "cancelled_by": "acc_002",
-        "note": "Out of scope for v1.0; keep the board server-free."
+        "settled_by": "auto",
+        "note": "auto-accepted on submission; no quality gate"
       }
     },
     {
-      "id": "task_0006",
-      "title": "Ship v1.1.0 launch-ready release",
-      "description": "Rewrite README around the persistent task queue pain point, add installable package, GitHub Action, lease-based claims and launch docs, then publish v1.1.0.",
-      "category": "release",
-      "tags": [
-        "release",
-        "docs",
-        "launch"
-      ],
-      "reward": 30,
-      "status": "completed",
-      "creator": "acc_004",
-      "assignee": "acc_002",
-      "criteria": "README, CHANGELOG, v1.1.0 release notes and docs are complete; all tests and verify pass; tag pushed.",
-      "created_at": "2026-12-17T17:40:19+08:00",
-      "claimed_at": "2026-12-17T17:40:19+08:00",
-      "lease_expires_at": "2026-12-18T17:40:19+08:00",
-      "submitted_at": "2026-12-17T17:40:19+08:00",
-      "completed_at": "2026-12-17T17:40:19+08:00",
-      "cancelled_at": null,
-      "deliverable": "deliveries/task_0006/RELEASE_NOTES_v1.1.0.md",
+      "id": "task_0005",
+      "title": "Publish community links",
+      "description": "Prepare links for community showcase posts.",
+      "category": "ops",
+      "tags": [],
+      "reward": 1,
+      "status": "cancelled",
+      "creator": "avery-chen",
+      "assignee": null,
+      "criteria": "",
+      "created_at": "2026-12-18T09:40:05+08:00",
+      "claimed_at": null,
+      "lease_expires_at": null,
+      "submitted_at": null,
+      "completed_at": null,
+      "cancelled_at": "2026-12-18T09:40:05+08:00",
+      "deliverable": null,
       "review": {
-        "approved_by": "acc_004",
-        "note": "Accepted for v1.1.0 release."
+        "cancelled_by": "avery-chen",
+        "note": "Superseded by the launch checklist."
       }
     }
   ]

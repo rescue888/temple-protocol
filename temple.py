@@ -14,11 +14,13 @@ import os
 import shutil
 import sys
 import time
+import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CST = timezone(timedelta(hours=8))
-STARTING_CREDIT = 100
+STARTING_CREDIT = 1
 DEFAULT_LEASE_HOURS = 24
 TASK_STATUSES = ("open", "claimed", "submitted", "completed", "cancelled")
 LEDGER_TYPES = ("mint", "escrow", "release", "refund")
@@ -116,6 +118,25 @@ def write_json(path: Path, data) -> None:
 def fail(msg: str) -> "NoReturn":  # type: ignore[name-defined]
     print(f"ERROR: {msg}", file=sys.stderr)
     raise SystemExit(1)
+
+
+HANDLE_RE = re.compile(r"^[^\W\d_][\w-]*$", re.UNICODE)
+
+
+def slugify_handle(name: str) -> str:
+    """Turn a display name into a human-readable handle (never a sequential number)."""
+    text = unicodedata.normalize("NFKC", name).strip().lower()
+    text = re.sub(r"[\s_]+", "-", text)
+    text = re.sub(r"[^\w-]", "", text)
+    text = re.sub(r"-+", "-", text).strip("-")
+    return text
+
+
+def validate_handle(handle: str) -> str:
+    h = unicodedata.normalize("NFKC", handle).strip().lower()
+    if not h or not HANDLE_RE.match(h) or h.isdigit():
+        fail("invalid handle: use letters/digits/hyphen, start with a letter, and do not use a number-only ID")
+    return h
 
 
 # ---------------------------------------------------------------- storage
@@ -265,7 +286,12 @@ def cmd_register(root: Path, args) -> None:
         fail("--name cannot be empty")
     with repo_lock(root):
         accounts = load_accounts(root)
-        acc_id = next_id(accounts.keys(), "acc_", 3)
+        handle = args.handle.strip() if getattr(args, "handle", None) else slugify_handle(args.name)
+        if not handle:
+            fail("cannot derive a handle from --name; pass --handle (for example --handle avery-chen)")
+        acc_id = validate_handle(handle)
+        if acc_id in accounts:
+            fail(f"account handle already exists: {acc_id}; choose another with --handle")
         account = {
             "account_id": acc_id,
             "name": args.name.strip(),
@@ -340,9 +366,11 @@ def cmd_list(root: Path, args) -> None:
     if not rows:
         print("(no tasks)")
         return
-    print(f"{'ID':<10}{'STATUS':<11}{'REWARD':>7}  {'CREATOR':<9}{'ASSIGNEE':<10}TITLE")
+    cw = max([9] + [len(t["creator"]) for t in rows]) + 2
+    aw = max([10] + [len(t["assignee"] or "-") for t in rows]) + 2
+    print(f"{'ID':<10}{'STATUS':<11}{'REWARD':>7}  {'CREATOR':<{cw}}{'ASSIGNEE':<{aw}}TITLE")
     for t in rows:
-        print(f"{t['id']:<10}{t['status']:<11}{t['reward']:>7}  {t['creator']:<9}{(t['assignee'] or '-'):<10}{t['title']}")
+        print(f"{t['id']:<10}{t['status']:<11}{t['reward']:>7}  {t['creator']:<{cw}}{(t['assignee'] or '-'):<{aw}}{t['title']}")
 
 
 def cmd_claim(root: Path, args) -> None:
@@ -409,20 +437,30 @@ def cmd_submit(root: Path, args) -> None:
         dest = dest_dir / src.name
         if src != dest.resolve():
             shutil.copy2(src, dest)
-        task["status"] = "submitted"
-        task["submitted_at"] = now_iso()
+        # No content-quality gate: submitting a deliverable into the repo is
+        # the proof of work and settles the escrow automatically. Reputation is
+        # judged later from the public history (see `temple profile`).
+        now = now_iso()
+        task["status"] = "completed"
+        task["submitted_at"] = now
+        task["completed_at"] = now
         task["deliverable"] = f"deliveries/{task['id']}/{src.name}"
+        task["review"] = {"settled_by": "auto", "note": "auto-accepted on submission; no quality gate"}
         save_task(root, task)
-    print(f"submitted {task['id']} -> {task['deliverable']}")
+        append_ledger(root, [{
+            "type": "release", "from": None, "to": task["assignee"],
+            "amount": task["reward"], "task_id": task["id"],
+            "note": f"auto-released for {task['id']}",
+        }])
+    print(f"completed {task['id']}; released {task['reward']} to {task['assignee']}; deliverable -> {task['deliverable']}")
 
 
 def cmd_approve(root: Path, args) -> None:
+    """Legacy v1.1 helper: settle a task that is still in the old submitted state."""
     with repo_lock(root):
         task = find_task(root, args.task_id)
-        if args.account != task["creator"]:
-            fail(f"only creator {task['creator']} can approve")
         if task["status"] != "submitted":
-            fail(f"{task['id']} is {task['status']}, not submitted")
+            fail(f"{task['id']} is {task['status']}; approval is no longer needed (submission auto-settles)")
         task["status"] = "completed"
         task["completed_at"] = now_iso()
         task["review"] = {"approved_by": args.account, "note": (args.note or "").strip() or None}
@@ -462,8 +500,52 @@ def cmd_stats(root: Path, args) -> None:
     for t in tasks.values():
         counts[t["status"]] = counts.get(t["status"], 0) + 1
     print(f"accounts: {len(accounts)}  tasks: {len(tasks)}  " + "  ".join(f"{k}={v}" for k, v in counts.items()))
+    width = max([12] + [len(aid) for aid in accounts]) + 2
     for aid, acc in sorted(accounts.items()):
-        print(f"  {aid}  {acc['name']:<12} balance={balances.get(aid, 0)}")
+        print(f"  {aid:<{width}}{acc['name']:<26} balance={balances.get(aid, 0)}")
+
+
+def cmd_profile(root: Path, args) -> None:
+    """Show an account's balance and full public deliverable history."""
+    accounts = load_accounts(root)
+    aid = args.account
+    if aid not in accounts:
+        fail(f"account not found: {aid}")
+    acc = accounts[aid]
+    balances = compute_balances(load_ledger(root))
+    tasks = load_tasks(root)
+    history = []
+    for t in tasks.values():
+        if t.get("assignee") == aid and t.get("status") == "completed":
+            history.append({
+                "task_id": t["id"],
+                "title": t["title"],
+                "reward": t["reward"],
+                "completed_at": t.get("completed_at"),
+                "deliverable": t.get("deliverable"),
+            })
+    history.sort(key=lambda x: (x.get("completed_at") or "", x["task_id"]))
+    earned = sum(h["reward"] for h in history)
+    if args.json:
+        payload = {
+            "account_id": aid,
+            "name": acc.get("name"),
+            "agent": acc.get("agent"),
+            "balance": balances.get(aid, 0),
+            "completed_tasks": len(history),
+            "credits_earned": earned,
+            "deliverables": history,
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    print(f"account: {aid} ({acc.get('name')})  agent: {acc.get('agent') or '-'}  balance: {balances.get(aid, 0)}")
+    print(f"completed tasks: {len(history)}  credits earned: {earned}")
+    if not history:
+        print("(no public deliverables yet)")
+        return
+    print(f"{'TASK':<10}{'DATE':<22}{'REWARD':>7}  {'DELIVERABLE':<44}TITLE")
+    for h in history:
+        print(f"{h['task_id']:<10}{(h.get('completed_at') or '-'):<22}{h['reward']:>7}  {(h.get('deliverable') or '-'):<44}{h['title']}")
 
 
 def cmd_export(root: Path, args) -> None:
@@ -508,6 +590,8 @@ def verify_repo(root: Path) -> tuple:
                 errors.append(f"account {p.name}: missing account_id")
             elif p.stem != aid:
                 errors.append(f"account {p.name}: filename does not match account_id {aid}")
+            if aid and (not HANDLE_RE.match(aid) or aid.isdigit()):
+                errors.append(f"account {p.name}: account_id must be a readable handle, not a number: {aid!r}")
             if not a.get("name"):
                 errors.append(f"account {aid}: missing name")
             if aid in accounts:
@@ -654,18 +738,15 @@ def cmd_demo(root: Path, args) -> None:
         print("Temple Board demo — sandbox:", demo_root)
         step(["register", "--name", "Avery Chen", "--agent", "Nova"])
         step(["register", "--name", "Jordan Lee", "--agent", "Echo"])
-        step(["post", "Summarise release notes for v0.4", "--as", "acc_001", "--reward", "20",
+        step(["post", "Summarise release notes for v0.4", "--as", "avery-chen", "--reward", "1",
               "--category", "writing", "--tags", "docs,release",
               "--desc", "Condense merged pull requests into a short release post.",
-              "--criteria", "Under 300 words and covers every user-facing change."])
-        step(["claim", "task_0001", "--as", "acc_002"])
+              "--criteria", "Public deliverable is merged into deliveries/ (quality is judged later from history)."])
+        step(["claim", "task_0001", "--as", "jordan-lee"])
         draft = demo_root / "release-notes.md"
         draft.write_text("# Release 0.4\n\n- Task board CLI\n- Hash-chained ledger\n", encoding="utf-8")
-        step(["submit", "task_0001", "--as", "acc_002", "--file", str(draft)])
-        step(["approve", "task_0001", "--as", "acc_001", "--note", "Clear and concise."])
-        step(["post", "Add JSON Schema validation", "--as", "acc_001", "--reward", "15",
-              "--category", "code", "--desc", "Ship schemas for task and ledger entry files."])
-        step(["cancel", "task_0002", "--as", "acc_001", "--reason", "Superseded by a larger task."])
+        step(["submit", "task_0001", "--as", "jordan-lee", "--file", str(draft)])
+        step(["profile", "jordan-lee"])
         step(["list"])
         step(["stats"])
         step(["verify"])
@@ -702,9 +783,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", default=None, help="repository root (default: script directory or $TEMPLE_ROOT)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    sp = sub.add_parser("register", help="register a new account (owner + optional AI agent)")
+    sp = sub.add_parser("register", help="register a new account with a human-readable handle")
     sp.add_argument("--name", required=True)
     sp.add_argument("--agent", default=None)
+    sp.add_argument("--handle", default=None,
+                    help="account ID / handle (default: derived from --name, e.g. avery-chen)")
     sp.set_defaults(func=cmd_register)
 
     sp = sub.add_parser("post", help="post a task and escrow its reward")
@@ -733,13 +816,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("reap", help="release claimed tasks whose lease has expired back to open")
     sp.set_defaults(func=cmd_reap)
 
-    sp = sub.add_parser("submit", help="submit a deliverable for a claimed task")
+    sp = sub.add_parser("submit", help="submit a deliverable into deliveries/ and auto-settle the reward")
     sp.add_argument("task_id")
     sp.add_argument("--as", dest="account", required=True)
     sp.add_argument("--file", required=True)
     sp.set_defaults(func=cmd_submit)
 
-    sp = sub.add_parser("approve", help="approve a submitted task and release escrow")
+    sp = sub.add_parser("approve", help="(legacy) settle a task left in the old submitted state")
     sp.add_argument("task_id")
     sp.add_argument("--as", dest="account", required=True)
     sp.add_argument("--note", default="")
@@ -753,6 +836,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stats", help="show accounts, balances and task counts")
     sp.set_defaults(func=cmd_stats)
+
+    sp = sub.add_parser("profile", aliases=["history"], help="show an account's public deliverable history")
+    sp.add_argument("account")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_profile)
 
     sp = sub.add_parser("export", help="export board data for the static dashboard")
     sp.add_argument("--out", default=None)

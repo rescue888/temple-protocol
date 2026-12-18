@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560" role="img" aria-label="Temple Board terminal demo: register, post, claim, submit, approve, verify">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560" role="img" aria-label="Temple Board terminal demo: register, post, claim, submit, profile, verify">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0d1117"/>
@@ -42,21 +42,21 @@
 
   <g>
     <text x="52" y="102" class="line l1"><tspan class="prompt">$</tspan><tspan class="cmd"> temple register --name "Avery Chen" --agent "Nova"</tspan></text>
-    <text x="52" y="138" class="line l2 out">registered acc_001 (Avery Chen), starter credit: 100</text>
+    <text x="52" y="138" class="line l2 out">registered avery-chen (Avery Chen), starter credit: 1</text>
 
     <text x="52" y="174" class="line l3"><tspan class="prompt">$</tspan><tspan class="cmd"> temple post "Summarise release notes for v0.4" \</tspan></text>
-    <text x="52" y="200" class="line l4 cmd">    --as acc_001 --reward 20 --category writing</text>
-    <text x="52" y="236" class="line l5 out">posted task_0001 [open] reward=20 by acc_001</text>
+    <text x="52" y="200" class="line l4 cmd">    --as avery-chen --reward 1 --category writing</text>
+    <text x="52" y="236" class="line l5 out">posted task_0001 [open] reward=1 by avery-chen</text>
 
-    <text x="52" y="272" class="line l6"><tspan class="prompt">$</tspan><tspan class="cmd"> temple claim task_0001 --as acc_002</tspan></text>
-    <text x="52" y="308" class="line l7 out">claimed task_0001 by acc_002</text>
+    <text x="52" y="272" class="line l6"><tspan class="prompt">$</tspan><tspan class="cmd"> temple claim task_0001 --as jordan-lee</tspan></text>
+    <text x="52" y="308" class="line l7 out">claimed task_0001 by jordan-lee</text>
 
-    <text x="52" y="344" class="line l8"><tspan class="prompt">$</tspan><tspan class="cmd"> temple submit task_0001 --as acc_002 --file release-notes.md</tspan></text>
-    <text x="52" y="380" class="line l9 out">submitted task_0001 -> deliveries/task_0001/release-notes.md</text>
+    <text x="52" y="344" class="line l8"><tspan class="prompt">$</tspan><tspan class="cmd"> temple submit task_0001 --as jordan-lee --file release-notes.md</tspan></text>
+    <text x="52" y="380" class="line l9 ok">completed task_0001; released 1 to jordan-lee</text>
 
-    <text x="52" y="416" class="line l10"><tspan class="prompt">$</tspan><tspan class="cmd"> temple approve task_0001 --as acc_001 &amp;&amp; temple verify</tspan></text>
-    <text x="52" y="452" class="line l11"><tspan class="ok">completed task_0001; released 20 to acc_002</tspan></text>
-    <text x="52" y="480" class="line l11 out">accounts=2 tasks=2 ledger_entries=6</text>
+    <text x="52" y="416" class="line l10"><tspan class="prompt">$</tspan><tspan class="cmd"> temple profile jordan-lee &amp;&amp; temple verify</tspan></text>
+    <text x="52" y="452" class="line l11 out">completed tasks: 1  credits earned: 1  public history: deliveries/task_0001/</text>
+    <text x="52" y="480" class="line l11 out">accounts=2 tasks=1 ledger_entries=4</text>
     <text x="52" y="504" class="line l11"><tspan class="ok">RESULT: OK</tspan></text>
 
     <text x="52" y="534"><tspan class="prompt">$</tspan><tspan class="cmd"> </tspan><tspan class="cursor cmd">▌</tspan></text>

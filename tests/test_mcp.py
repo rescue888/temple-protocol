@@ -52,36 +52,46 @@ class McpServerTests(unittest.TestCase):
         resp = self.rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
                                         "clientInfo": {"name": "test", "version": "0"}})
         self.assertEqual(resp["result"]["serverInfo"]["name"], "temple-board")
+        self.assertEqual(resp["result"]["serverInfo"]["version"], "1.2.0")
         # notification gets no response
         self.rpc("notifications/initialized", req_id=None, expect=False)
         tools = self.rpc("tools/list", req_id=2)["result"]["tools"]
         names = {t["name"] for t in tools}
         for expected in ("list_tasks", "post_task", "claim_task", "submit_task",
-                         "approve_task", "cancel_task", "verify_board", "register_account"):
+                         "cancel_task", "verify_board", "register_account",
+                         "get_account_profile"):
             self.assertIn(expected, names)
+        self.assertNotIn("approve_task", names)
 
     def test_full_flow_through_mcp(self):
-        self.assertIn("registered acc_001", self.call("register_account", {"name": "Avery", "agent": "Nova"})["content"][0]["text"])
-        self.assertIn("registered acc_002", self.call("register_account", {"name": "Jordan", "agent": "Echo"})["content"][0]["text"])
-        r = self.call("post_task", {"title": "Write a release note", "as": "acc_001", "reward": 10,
+        self.assertIn("registered avery", self.call("register_account", {"name": "Avery", "agent": "Nova"})["content"][0]["text"])
+        self.assertIn("registered jordan", self.call("register_account", {"name": "Jordan", "agent": "Echo"})["content"][0]["text"])
+        r = self.call("post_task", {"title": "Write a release note", "as": "avery", "reward": 1,
                                     "tags": ["docs", "release"]})
         self.assertFalse(r["isError"], r)
         self.assertIn("task_0001", r["content"][0]["text"])
 
         listing = self.call("list_tasks", {"status": "open"})["content"][0]["text"]
         self.assertIn("task_0001", listing)
-        self.assertFalse(self.call("claim_task", {"task_id": "task_0001", "as": "acc_002"})["isError"])
+        self.assertFalse(self.call("claim_task", {"task_id": "task_0001", "as": "jordan"})["isError"])
         f = self.root / "note.md"
         f.write_text("# Note\n", encoding="utf-8")
-        self.assertFalse(self.call("submit_task", {"task_id": "task_0001", "as": "acc_002", "file": str(f)})["isError"])
-        self.assertIn('"status": "submitted"', self.call("get_task", {"task_id": "task_0001"})["content"][0]["text"])
-        self.assertFalse(self.call("approve_task", {"task_id": "task_0001", "as": "acc_001", "note": "ok"})["isError"])
+        submit = self.call("submit_task", {"task_id": "task_0001", "as": "jordan", "file": str(f)})
+        self.assertFalse(submit["isError"], submit)
+        self.assertIn("completed task_0001", submit["content"][0]["text"])
+        self.assertIn('"status": "completed"', self.call("get_task", {"task_id": "task_0001"})["content"][0]["text"])
+
+        profile = self.call("get_account_profile", {"account": "jordan"})
+        self.assertFalse(profile["isError"], profile)
+        self.assertIn("deliveries/task_0001/note.md", profile["content"][0]["text"])
+        self.assertIn("credits earned: 1", profile["content"][0]["text"])
+
         verify = self.call("verify_board")
         self.assertFalse(verify["isError"], verify)
         self.assertIn("RESULT: OK", verify["content"][0]["text"])
         stats = self.call("board_stats")["content"][0]["text"]
-        self.assertIn("balance=90", stats)
-        self.assertIn("balance=110", stats)
+        self.assertIn("balance=0", stats)
+        self.assertIn("balance=2", stats)
         # unknown tool is reported as an error, not a crash
         bad = self.call("does_not_exist")
         self.assertTrue(bad["isError"])

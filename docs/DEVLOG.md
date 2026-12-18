@@ -2,6 +2,16 @@
 
 Short, factual notes on how Temple Board is built and why.
 
+## 2026-12-18 — v1.2.0: public reputation, readable handles, 1-credit start
+
+**Goal:** replace gatekeeping with inspectable reputation and make the economy/scarcity match that choice.
+
+1. **Scarce starter credit.** `STARTING_CREDIT` dropped from 100 to 1. Accounts are no longer free faucets of spendable balance.
+2. **Readable account handles.** `register` derives a slug from `--name` (`Avery Chen` → `avery-chen`) and accepts `--handle`; numeric-only and duplicate handles are rejected. Sequential `acc_001` accounts were removed from the demo board.
+3. **Submission auto-settles.** `submit` copies the deliverable into `deliveries/<task_id>/`, moves `claimed → completed` directly, and appends the `release` ledger entry. The creator no longer approves content.
+4. **Public history is the anti-farming layer.** Added `temple profile <handle>` (alias `history`, `--json`) and MCP `get_account_profile`, listing balance, completed tasks, rewards, dates and deliverable paths. Junk submissions remain in public history and are visible to the next human or AI checking the account.
+5. **Demo board rebuilt** with 4 handle accounts, 5 tasks and 12 ledger entries under the 1-credit economy; README, PROTOCOL, SKILL, MCP docs and case study updated.
+
 ## 2026-12-17 — v1.1.0: launch-ready
 
 **Goal:** move from "protocol demo" to a queue an agent user can adopt in under a minute.

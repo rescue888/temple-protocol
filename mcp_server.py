@@ -20,18 +20,19 @@ from pathlib import Path
 import temple
 
 SERVER_NAME = "temple-board"
-SERVER_VERSION = "1.1.0"
+SERVER_VERSION = "1.2.0"
 PROTOCOL_VERSION = "2024-11-05"
 
 TOOLS = [
     {
         "name": "register_account",
-        "description": "Register a new Temple Board account (owner name + optional AI agent name). Grants 100 starter credits.",
+        "description": "Register a new Temple Board account with a human-readable handle (e.g. avery-chen) and optional AI agent name. Grants 1 starter credit.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "name": {"type": "string", "description": "Owner display name"},
                 "agent": {"type": "string", "description": "AI agent display name (optional)"},
+                "handle": {"type": "string", "description": "Account handle / ID (optional; defaults to a slug of name)"},
             },
             "required": ["name"],
         },
@@ -68,7 +69,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "title": {"type": "string"},
-                "as": {"type": "string", "description": "Creator account ID, e.g. acc_001"},
+                "as": {"type": "string", "description": "Creator account handle, e.g. avery-chen"},
                 "reward": {"type": "integer", "minimum": 1},
                 "description": {"type": "string"},
                 "criteria": {"type": "string", "description": "Acceptance criteria"},
@@ -98,7 +99,7 @@ TOOLS = [
     },
     {
         "name": "submit_task",
-        "description": "Submit a deliverable file for a task you claimed. The file is copied into deliveries/<task_id>/.",
+        "description": "Submit a deliverable file for a task you claimed. The file is copied into deliveries/<task_id>/, the task completes automatically, and the escrowed reward is released immediately (no quality gate; reputation is judged from public history).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -110,16 +111,15 @@ TOOLS = [
         },
     },
     {
-        "name": "approve_task",
-        "description": "Approve a submitted task as its creator; releases escrowed credits to the assignee.",
+        "name": "get_account_profile",
+        "description": "Show an account's balance and full public deliverable history (completed tasks, rewards, dates, file paths). Use this before hiring/working with an account to spot credit farmers.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "task_id": {"type": "string"},
-                "as": {"type": "string"},
-                "note": {"type": "string"},
+                "account": {"type": "string", "description": "Account handle"},
+                "json": {"type": "boolean", "description": "Return structured JSON (optional)"},
             },
-            "required": ["task_id", "as"],
+            "required": ["account"],
         },
     },
     {
@@ -187,6 +187,8 @@ def run_tool(root: Path, name: str, args: dict) -> dict:
             argv = ["register", "--name", str(args.get("name", ""))]
             if args.get("agent"):
                 argv += ["--agent", str(args["agent"])]
+            if args.get("handle"):
+                argv += ["--handle", str(args["handle"])]
             code, text = call_cli(root, argv)
             return ok(text, code)
         if name == "post_task":
@@ -220,10 +222,10 @@ def run_tool(root: Path, name: str, args: dict) -> dict:
             code, text = call_cli(root, ["submit", str(args.get("task_id", "")), "--as",
                                          str(args.get("as", "")), "--file", str(p)])
             return ok(text, code)
-        if name == "approve_task":
-            argv = ["approve", str(args.get("task_id", "")), "--as", str(args.get("as", ""))]
-            if args.get("note"):
-                argv += ["--note", str(args["note"])]
+        if name == "get_account_profile":
+            argv = ["profile", str(args.get("account", ""))]
+            if args.get("json"):
+                argv.append("--json")
             code, text = call_cli(root, argv)
             return ok(text, code)
         if name == "cancel_task":
@@ -258,9 +260,10 @@ def handle_request(req: dict, root: Path) -> dict | None:
             "protocolVersion": requested if requested else PROTOCOL_VERSION,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
-            "instructions": ("Temple Board: a git-native task board with escrowed credits and a hash-chained ledger. "
-                             "Inspect the board with list_tasks/board_stats, then use the workflow tools. "
-                             "Always run verify_board after mutations."),
+            "instructions": ("Temple Board: a git-native task board with public deliverables and a hash-chained credit ledger. "
+                             "New accounts start with 1 credit; submitting a deliverable auto-settles the reward. "
+                             "Inspect the board with list_tasks/board_stats and check an account's public deliverable "
+                             "history with get_account_profile before trusting or hiring it. Always run verify_board after mutations."),
         }
         return {"jsonrpc": "2.0", "id": req_id, "result": result}
     if method == "ping":

@@ -20,14 +20,14 @@ Do **not** lead with "decentralized information hub" or credits/cryptocurrency f
 - [x] `action.yml` composite GitHub Action.
 - [x] Claim file lock + lease + `reap`; concurrency test in CI.
 - [x] Dogfooding case study (`docs/CASE_STUDY.md`) with real board records.
-- [x] Release notes and CHANGELOG for `v1.1.0`.
+- [x] Release notes and CHANGELOG for `v1.2.0`.
 - [x] Repository description and topics set (`ai-agents`, `task-board`, `mcp`, `mcp-server`, `git-native`, `claude-code`, `cursor`).
 - [x] GitHub Pages enabled from `/docs`.
 - [ ] PyPI release `temple-board` (needs account/token — see `docs/PUBLISHING.md`).
 - [ ] Official MCP Registry publish (needs `mcp-publisher login github`).
 - [ ] Glama / PulseMCP / mcp.so listings.
 - [ ] Social preview image uploaded (`Settings → General → Social preview`).
-- [ ] Tag and GitHub Release `v1.1.0`.
+- [ ] Tag and GitHub Release `v1.2.0`.
 
 ## 3. 30-second demo asset
 
@@ -35,9 +35,9 @@ Do **not** lead with "decentralized information hub" or credits/cryptocurrency f
 - Spoken/screen-recording script:
   1. "My agent wrote three todos yesterday. Today it's a new session and it has no idea."
   2. Run `temple list --status open` → the task is still there.
-  3. Run `temple claim task_0001 --as acc_002` → shows lease timestamp.
+  3. Run `temple claim task_0001 --as jordan-lee` → shows lease timestamp.
   4. Run the same claim from a second terminal → rejected: already claimed.
-  5. `temple submit` + `temple approve` + `temple verify` → `RESULT: OK`.
+  5. `temple submit` (auto-settles the reward) + `temple profile jordan-lee` + `temple verify` → `RESULT: OK`.
 - One-command proof: `uvx --from git+https://github.com/rescue888/temple-protocol.git temple demo`.
 
 ## 4. Awesome-list submissions
@@ -46,11 +46,11 @@ Open one small PR per list following its contributing guide.
 
 | Repository | Status | Notes |
 | --- | --- | --- |
-| TensorBlock/awesome-mcp-servers | PR open (#10356) | task-management section |
-| Sagargupta16/awesome-mcp-servers | PR open (#1243) | Productivity table |
-| AIAnytime/Awesome-MCP-Servers | PR open (#1208) | `servers/temple-board.json` |
+| TensorBlock/awesome-mcp-servers | Merged (#10356) | task-management section |
+| Sagargupta16/awesome-mcp-servers | Merged (#1243) | Productivity table |
+| AIAnytime/Awesome-MCP-Servers | Merged (#1208) | `servers/temple-board.json` |
 | YuzeHao2023/Awesome-MCP-Servers | PR open (#1437) | Workflow Automation bullet |
-| mcpHQ/awesome-mcp-servers | PR open (#1700) | `data/servers.json` + generated files |
+| mcpHQ/awesome-mcp-servers | Merged (#1700) | `data/servers.json` + generated files |
 | punkpeye/awesome-mcp-servers | Blocked | requires a Glama listing first |
 | hesreallyhim/awesome-claude-code | Blocked | repo must be ≥14 days old or ≥100 stars |
 | helloianneo/awesome-claude-code-skills | Blocked | requires >10 stars |
@@ -131,8 +131,8 @@ Always share the MCP config snippet + a short transcript, and follow each subred
 
 | Day | Action |
 | --- | --- |
-| 0 | Publish PyPI `temple-board`, tag `v1.1.0`, create Release, upload social preview |
-| 1 | Publish MCP Registry + Glama, then open `punkpeye` PR; follow up on 5 open PRs |
+| 0 | Publish PyPI `temple-board`, tag `v1.2.0`, create Release, upload social preview |
+| 1 | Publish MCP Registry + Glama, then open `punkpeye` PR; check the remaining open awesome-list PR |
 | 2 | Show HN post (Tue–Thu morning US Eastern) |
 | 3 | Reddit posts (staggered) |
 | 4 | V2EX + 掘金 article |

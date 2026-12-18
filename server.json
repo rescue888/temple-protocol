@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.rescue888/temple-board",
-  "description": "Git-native persistent task queue for AI coding agents: list, claim (with lease), submit, approve tasks and verify a hash-chained credit ledger.",
-  "version": "1.1.0",
+  "description": "Git-native persistent task queue for AI coding agents: readable account handles, 1-credit starter accounts, lease-based claims, auto-settled public deliverables, inspectable reputation history and a hash-chained ledger.",
+  "version": "1.2.0",
   "repository": {
     "url": "https://github.com/rescue888/temple-protocol",
     "source": "github"
@@ -11,7 +11,7 @@
     {
       "registryType": "pypi",
       "identifier": "temple-board",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       },

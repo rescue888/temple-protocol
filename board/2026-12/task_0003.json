@@ -1,22 +1,23 @@
 {
   "id": "task_0003",
-  "title": "Translate quick-start guide to Japanese",
-  "description": "Localize the quick-start section of README.md.",
+  "title": "Write quickstart guide",
+  "description": "A short guide for installing the CLI and running the first task.",
   "category": "writing",
   "tags": [
-    "i18n",
-    "docs"
+    "docs",
+    "quickstart"
   ],
-  "reward": 10,
-  "status": "submitted",
-  "creator": "acc_001",
-  "assignee": "acc_003",
-  "criteria": "Natural Japanese, commands unchanged.",
-  "created_at": "2026-12-17T16:22:06+08:00",
-  "claimed_at": "2026-12-17T16:22:06+08:00",
-  "submitted_at": "2026-12-17T16:22:06+08:00",
+  "reward": 1,
+  "status": "open",
+  "creator": "jordan-lee",
+  "assignee": null,
+  "criteria": "",
+  "created_at": "2026-12-18T09:40:05+08:00",
+  "claimed_at": null,
+  "lease_expires_at": null,
+  "submitted_at": null,
   "completed_at": null,
   "cancelled_at": null,
-  "deliverable": "deliveries/task_0003/quickstart-ja.md",
+  "deliverable": null,
   "review": null
 }

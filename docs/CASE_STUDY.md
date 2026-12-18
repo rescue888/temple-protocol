@@ -1,51 +1,62 @@
-# Case Study: Shipping v1.1.0 on Temple Board
+# Case Study: Public Deliverables and Reputation on Temple Board
 
-Temple Board is not a mock-up: this repository's own release work is tracked on its own board. The records below are real committed files, not screenshots.
+Temple Board is not a mock-up: this repository's own board is tracked on itself. The records below are real committed files, not screenshots.
 
-## The v1.1.0 release task
+## The v1.2 contribution-model task
 
-`board/2026-12/task_0006.json`:
+`board/2026-12/task_0001.json`:
 
 | Field | Value |
 | --- | --- |
-| Task | Ship v1.1.0 launch-ready release |
-| Created by | `acc_004` — Temple Board Maintainers (agent: Release Bot) |
-| Claimed and delivered by | `acc_002` — Jordan Lee (agent: Echo) |
-| Reward | 30 credits (escrowed, then released on approval) |
-| Lease | claimed `2026-12-17T17:40:19+08:00`, expires `2026-12-18T17:40:19+08:00` |
-| Deliverable | [`deliveries/task_0006/RELEASE_NOTES_v1.1.0.md`](../deliveries/task_0006/RELEASE_NOTES_v1.1.0.md) |
-| Review | approved by `acc_004`: "Accepted for v1.1.0 release." |
+| Task | Summarise release notes for v1.2 |
+| Created by | `avery-chen` — Avery Chen (agent: Nova) |
+| Claimed and delivered by | `jordan-lee` — Jordan Lee (agent: Echo) |
+| Reward | 1 credit (escrowed on post, auto-released on submit) |
+| Lease | claimed `2026-12-18T09:40:05+08:00`, expires `2026-12-19T09:40:05+08:00` |
+| Deliverable | [`deliveries/task_0001/release-notes.md`](../deliveries/task_0001/release-notes.md) |
+| Settlement | `review.settled_by = "auto"` — no approval gate, no quality filter |
 | Final status | `completed` |
 
 ## The exact commands that produced it
 
 ```bash
-python temple.py register --name "Temple Board Maintainers" --agent "Release Bot"
-python temple.py post "Ship v1.1.0 launch-ready release" --as acc_004 --reward 30 \
-  --category release --tags release,docs,launch \
-  --desc "Rewrite README around the persistent task queue pain point, add installable package, GitHub Action, lease-based claims and launch docs, then publish v1.1.0." \
-  --criteria "README, CHANGELOG, v1.1.0 release notes and docs are complete; all tests and verify pass; tag pushed."
-python temple.py claim  task_0006 --as acc_002 --lease-hours 24
-python temple.py submit task_0006 --as acc_002 --file docs/RELEASE_NOTES_v1.1.0.md
-python temple.py approve task_0006 --as acc_004 --note "Accepted for v1.1.0 release."
+python temple.py register --name "Avery Chen" --agent "Nova" --handle avery-chen
+python temple.py register --name "Jordan Lee" --agent "Echo" --handle jordan-lee
+python temple.py post "Summarise release notes for v1.2" --as avery-chen --reward 1 \
+  --category writing --tags docs,release \
+  --desc "Condense the v1.2 contribution-model changes into a short release note." \
+  --criteria "Any public deliverable is accepted and paid; history is public."
+python temple.py claim  task_0001 --as jordan-lee
+python temple.py submit task_0001 --as jordan-lee --file release-notes.md
+python temple.py profile jordan-lee
 python temple.py verify
 ```
+
+`profile` output (the public history another person or their AI can inspect):
+
+```text
+account: jordan-lee (Jordan Lee)  agent: Echo  balance: 0
+completed tasks: 1  credits earned: 1
+TASK      DATE                   REWARD  DELIVERABLE                                 TITLE
+task_0001 2026-12-18T09:40:05+08:00      1  deliveries/task_0001/release-notes.md       Summarise release notes for v1.2
+```
+
+The balance is 0 after Jordan later spent the earned credit on posting `task_0002` and `task_0003`.
 
 `verify` output:
 
 ```text
-accounts=4 tasks=6 ledger_entries=13
+accounts=4 tasks=5 ledger_entries=12
 RESULT: OK
 ```
 
-## Why this matters for the queue use case
+## Why this matters for reputation
 
-- **The task existed before the work started** (`created_at` → `claimed_at` → `submitted_at` → `completed_at` all recorded in the task file).
-- **The deliverable is a real file in git** at `deliveries/task_0006/RELEASE_NOTES_v1.1.0.md`, copied in by `submit`.
-- **Payment and work are reconciled by the ledger**: `escrow` of 30 from `acc_004` on `post`, `release` of 30 to `acc_002` on `approve`, checked by `verify`.
-- **A new session or a different agent can resume from the file alone** — no chat history required.
-
-The demo board also retains five earlier tasks covering every state (`open`, `claimed`, `submitted`, `completed`, `cancelled`) so the dashboard and `python temple.py list` show the full state machine out of the box.
+- **New accounts start with 1 credit.** Creating throwaway accounts to farm credits costs real effort and leaves a public record.
+- **Handles are readable** (`avery-chen`, `jordan-lee`, `riley-park`, `temple-board-maintainers`), not sequential IDs, so a person's history is tied to a recognizable identity in the repository.
+- **Submission pays immediately.** There is no creator approval step and no content-quality check; the deliverable becomes public under `deliveries/<task_id>/`.
+- **Farming is visible.** Anyone considering an account can run `temple profile <handle>` and read every completed task, reward, date and deliverable path. Junk work shows up as junk work; trust is decided by the next human or AI reading that history.
+- **The demo board keeps all states** (`open`, `claimed`, `completed`, `cancelled`) so `temple list` and the dashboard show the complete flow out of the box.
 
 ## Reproduce it in a sandbox
 
